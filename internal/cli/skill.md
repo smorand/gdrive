@@ -67,7 +67,7 @@ gdrive search QUERY [--type TYPE[,TYPE]] [--max N] [--parent FOLDER [--id]]
 
 # File operations
 gdrive file download FILE [LOCAL_FOLDER] [--id] [--overwrite] [--format FMT]
-gdrive file upload   LOCAL_FILE REMOTE_FOLDER [--id] [--mime MIME_TYPE] [--convert] [--run-after CMD]
+gdrive file upload   LOCAL_FILE REMOTE_FOLDER [--id] [--mime MIME_TYPE] [--convert] [--run-after CMD] [--trash]
 gdrive file delete   FILE [--id]
 gdrive file rename   FILE NEW_NAME [--id]
 gdrive file move     FILE TARGET_FOLDER [--id]
@@ -82,7 +82,7 @@ gdrive file remove-public     FILE [--id]
 # Folder operations
 gdrive folder create   REMOTE_FOLDER
 gdrive folder list     FOLDER [--id]
-gdrive folder upload   LOCAL_SRC REMOTE_FOLDER [--id] [--create] [--run-after CMD]
+gdrive folder upload   LOCAL_SRC REMOTE_FOLDER [--id] [--create] [--run-after CMD] [--trash]
 gdrive folder download FOLDER LOCAL_FOLDER [--id] [--overwrite] [--new-only] [--parallel N]
 
 # Activity / audit
@@ -169,6 +169,22 @@ gdrive folder upload ./report-2024 "My Drive/Backups" --run-after 'mv "{}" ~/arc
 ```
 
 The `{}` substitution is textual on the literal argument. Always quote `"{}"` in your command if the path may contain spaces.
+
+### Upload — `--trash` (delete-after-upload)
+
+Both `file upload` and `folder upload` accept `--trash`. After each successful file upload, the local file is deleted with `os.Remove`. This is designed for backup workflows that free up local disk space as data is transferred.
+
+For `folder upload --trash`, once all files inside a subdirectory have been uploaded and removed, the now-empty subdirectory is also removed. This happens bottom-up naturally: deepest folders are cleaned first. If an upload fails mid-way, the run stops and only the already-uploaded files have been removed, allowing you to re-run from where you left off.
+
+```bash
+# Upload a folder, deleting each file as it's uploaded and removing empty dirs
+gdrive folder upload "Pictures/Photo Vacances 2026" DRIVE_FOLDER_ID --id --create --trash
+
+# Single file: upload and delete local copy
+gdrive file upload ./invoice.pdf Documents --trash
+```
+
+`--trash` and `--run-after` can be combined: `--trash` fires per-file during the upload, `--run-after` fires once at the end on the whole source.
 
 ### Upload — `--convert` to Google Workspace
 

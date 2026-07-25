@@ -38,6 +38,7 @@ var (
 	mimeTypeFlag  string
 	formatFlag    string
 	convertFlag   bool
+	trashFlag     bool
 )
 
 // Global config and flags
@@ -276,6 +277,7 @@ Examples:
 	cmd.Flags().StringVar(&mimeTypeFlag, "mime", "", "Force MIME type (default: auto-detect from extension)")
 	cmd.Flags().BoolVar(&convertFlag, "convert", false, "Convert source file to a Google Workspace type (Docs/Sheets/Slides) based on extension")
 	cmd.Flags().String("run-after", "", "Shell command to run after a successful upload ({} is replaced by LOCAL_FILE)")
+	cmd.Flags().BoolVar(&trashFlag, "trash", false, "Delete local file after successful upload")
 
 	return cmd
 }
@@ -508,6 +510,7 @@ Examples:
 	cmd.Flags().BoolVar(&useIDFlag, "id", false, "Treat remote_folder as a Drive folder ID")
 	cmd.Flags().Bool("create", false, "Create a subfolder named after LOCAL_SRC inside REMOTE_FOLDER and upload into it")
 	cmd.Flags().String("run-after", "", "Shell command to run after a successful upload ({} is replaced by LOCAL_SRC)")
+	cmd.Flags().BoolVar(&trashFlag, "trash", false, "Delete each local file after successful upload; remove empty folders after recursion")
 
 	return cmd
 }
@@ -763,6 +766,14 @@ func runFileUpload(cmd *cobra.Command, args []string) error {
 	}
 
 	color.Green("Uploaded: %s -> %s/%s", localFile, remoteFolder, filepath.Base(localFile))
+
+	if trashFlag {
+		if err := os.Remove(localFile); err != nil {
+			color.Yellow("Warning: could not delete local file %s: %v", localFile, err)
+		} else {
+			fmt.Printf("Deleted local file: %s\n", localFile)
+		}
+	}
 
 	if runAfter, _ := cmd.Flags().GetString("run-after"); runAfter != "" {
 		expanded := strings.ReplaceAll(runAfter, "{}", localFile)
@@ -1419,7 +1430,7 @@ func runFolderUpload(cmd *cobra.Command, args []string) error {
 	}
 
 	// Upload recursively
-	if err := uploadFolderRecursive(ds, localSrc, uploadParentID, uploadRemotePath); err != nil {
+	if err := uploadFolderRecursive(ds, localSrc, uploadParentID, uploadRemotePath, trashFlag); err != nil {
 		return err
 	}
 
@@ -1438,7 +1449,7 @@ func runFolderUpload(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func uploadFolderRecursive(ds *drive.Service, localPath, parentID, remotePath string) error {
+func uploadFolderRecursive(ds *drive.Service, localPath, parentID, remotePath string, trashLocal bool) error {
 	entries, err := os.ReadDir(localPath)
 	if err != nil {
 		return err
@@ -1473,13 +1484,33 @@ func uploadFolderRecursive(ds *drive.Service, localPath, parentID, remotePath st
 			}
 
 			// Recurse into subfolder
-			if err := uploadFolderRecursive(ds, itemPath, subfolderID, remotePath+"/"+entry.Name()); err != nil {
+			if err := uploadFolderRecursive(ds, itemPath, subfolderID, remotePath+"/"+entry.Name(), trashLocal); err != nil {
 				return err
+			}
+
+			// If --trash: remove local subfolder if now empty
+			if trashLocal {
+				remaining, err := os.ReadDir(itemPath)
+				if err == nil && len(remaining) == 0 {
+					if err := os.Remove(itemPath); err != nil {
+						color.Yellow("Warning: could not remove empty folder %s: %v", itemPath, err)
+					} else {
+						fmt.Printf("Removed empty folder: %s\n", itemPath)
+					}
+				}
 			}
 		} else {
 			// Upload file (auto-detect MIME from extension)
 			if _, err := ds.UploadFile(itemPath, parentID, "", false, true); err != nil {
 				return err
+			}
+			// If --trash: delete local file after successful upload
+			if trashLocal {
+				if err := os.Remove(itemPath); err != nil {
+					color.Yellow("Warning: could not delete local file %s: %v", itemPath, err)
+				} else {
+					fmt.Printf("Deleted local file: %s\n", itemPath)
+				}
 			}
 		}
 	}
