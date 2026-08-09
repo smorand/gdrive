@@ -363,11 +363,14 @@ You can also use explicit MIME types like `image/jpeg` or `application/pdf`.
 
 ### Skill Command (AI agent guide)
 
-- `gdrive skill` - Print the embedded AI-agent guide (markdown with YAML frontmatter) to stdout
+- `gdrive skill` - Print the embedded AI-agent guide (markdown with YAML frontmatter) to stdout, followed by any user-dependent `*.md` files found in `~/.config/gdrive/`
+- `gdrive skill learn --rule "..."` - Persist a user-taught rule (favorite folder, convention, workflow) to `~/.config/gdrive/regles.md` so it is included in future `gdrive skill` output
 
 This is the canonical reference for AI agents (e.g., Claude Code) consuming the binary. It replaces any external skill folder; the guide is shipped inside the binary, so it always matches the installed version. To wire it into Claude Code, add a one-liner to your global `CLAUDE.md`:
 
 > For Google Drive operations, load context with `gdrive skill`.
+
+**User knowledge:** every `*.md` file in `~/.config/gdrive/` (honoring `XDG_CONFIG_HOME`) is appended to the `gdrive skill` output under a `# User knowledge` section, each under a `## <filename>` heading, sorted by name. Drop files there (favorite folders and their IDs, conventions, workflows) or use `gdrive skill learn --rule "..."` to grow that context over time.
 
 ## Architecture
 

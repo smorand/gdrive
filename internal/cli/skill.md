@@ -641,6 +641,26 @@ Spans currently emitted:
 
 Sensitive data (tokens, credentials, file content) is never recorded.
 
+## User knowledge (`~/.config/gdrive/`)
+
+`gdrive skill` appends every `*.md` file found in `~/.config/gdrive/` (honoring
+`XDG_CONFIG_HOME`) to its output, under a `# User knowledge` section, each file
+under a `## <filename>` heading, sorted by name. This is how the agent picks up
+user-dependent context: favorite folders and their IDs, naming conventions,
+recurring workflows, learned rules. Always read the appended section; it may
+refine or override defaults.
+
+Persist a rule with:
+
+```bash
+gdrive skill learn --rule "Le dossier d'echange est My Drive/Misc (ID: 0Bz...)"
+```
+
+`skill learn` appends the rule (timestamped) to `~/.config/gdrive/regles.md`,
+creating the directory and file on demand. Any other `*.md` you drop in that
+directory is also included. Always confirm the exact wording with the user
+before running `skill learn`.
+
 ## Security Notes
 
 - Credentials never leave the local machine in CLI mode; the binary does not log file content.

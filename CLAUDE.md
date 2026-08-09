@@ -96,8 +96,10 @@ gdrive/
 
 6. **internal/cli/skill.go + skill.md** - AI agent self-documentation
    - `skill.md` is the canonical guide; embedded into the binary via `//go:embed`
-   - `gdrive skill` prints it to stdout
+   - `gdrive skill` prints it to stdout, then appends every `*.md` in `~/.config/gdrive/` (honoring `XDG_CONFIG_HOME`) under a `# User knowledge` section, each file under a `## <filename>` heading, sorted by name (`loadUserSkillFiles`). Missing dir / no md files = no-op.
+   - `gdrive skill learn --rule "..."` (`skillLearnCmd`) appends a timestamped rule to `~/.config/gdrive/regles.md` (dir + file created on demand, heading seeded once). This is the user-dependent, evolving context, mirroring `email-manager skill` / `outlook-tool skill`.
    - Replaces any external skill directory; the binary is the source of truth
+   - Unit tests in `internal/cli/skill_test.go` cover loading (empty, sorted, non-md ignored) and learn (create/append, empty-rule rejection)
    - **MUST be kept in sync with code changes — see Maintenance Rule above**
 
 7. **internal/mcp/server.go** - MCP HTTP Streamable server
@@ -641,7 +643,8 @@ golangci-lint run  # if installed
 | MCP OAuth2 server | ✅ | RFC 8414/9728/7591 + PKCE S256 |
 | Cloud Run deployment | ✅ | Terraform-managed infrastructure |
 | Custom domain | ✅ | drive.mcp.scm-platform.org |
-| `skill` command | ✅ | Print embedded AI-agent guide to stdout |
+| `skill` command | ✅ | Print embedded AI-agent guide + user `*.md` from `~/.config/gdrive/` to stdout |
+| `skill learn` command | ✅ | Persist user-taught rule to `~/.config/gdrive/regles.md` |
 
 ## Detailed Documentation (.agent_docs/)
 
