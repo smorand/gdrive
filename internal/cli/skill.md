@@ -342,6 +342,10 @@ gdrive search report --parent 1a2b3c4d5e --id
 
 Output includes: title, ID, MIME type, modified date — copy the ID into follow-up commands.
 
+## Translate (Google Slides)
+
+`gdrive translate ID_OR_URL LANG` translates all text of a Google Slides presentation in place (shapes, tables, groups; per text run, so formatting is kept). Notes, masters and layout are untouched. Source language auto-detected; LANG is a code (fr, en, es...). Uses an OpenAI-compatible LLM: set GDRIVE_OPENAI_BASE_URL, GDRIVE_OPENAI_MODEL_KEY, GDRIVE_OPENAI_MODEL_NAME. Needs the Slides OAuth scope: if you get a permission error, delete `~/.credentials/token_gdrive.json` and re-authenticate. Tip: `gdrive file copy` first to keep the original.
+
 ## Sharing & Permissions
 
 **Roles:** `reader`, `writer`, `commenter`, `owner` (transferring ownership requires the recipient to be in the same Workspace domain).

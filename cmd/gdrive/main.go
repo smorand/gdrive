@@ -43,6 +43,7 @@ func run() int {
 	rootCmd.AddCommand(cli.FolderCmd())
 	rootCmd.AddCommand(cli.SearchCmd())
 	rootCmd.AddCommand(cli.ActivityCmd())
+	rootCmd.AddCommand(cli.TranslateCmd())
 	rootCmd.AddCommand(cli.MCPCmd())
 	rootCmd.AddCommand(cli.SkillCmd())
 

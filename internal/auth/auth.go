@@ -23,6 +23,7 @@ import (
 	"google.golang.org/api/drive/v3"
 	"google.golang.org/api/driveactivity/v2"
 	"google.golang.org/api/option"
+	"google.golang.org/api/slides/v1"
 
 	"gdrive/internal/telemetry"
 )
@@ -297,7 +298,7 @@ func loadOAuthConfig(cfg *Config) (*oauth2.Config, error) {
 		return nil, fmt.Errorf("unable to read credentials file: %v", err)
 	}
 
-	config, err := google.ConfigFromJSON(b, drive.DriveScope, driveactivity.DriveActivityReadonlyScope)
+	config, err := google.ConfigFromJSON(b, drive.DriveScope, driveactivity.DriveActivityReadonlyScope, slides.PresentationsScope)
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse credentials file: %v", err)
 	}
@@ -409,6 +410,22 @@ func GetAuthenticatedActivityService(ctx context.Context, cfg *Config) (srv *dri
 		return nil, fmt.Errorf("unable to create Drive Activity client: %w", err)
 	}
 	return srv, nil
+}
+
+// GetAuthenticatedSlidesService returns an authenticated Google Slides service.
+func GetAuthenticatedSlidesService(ctx context.Context, cfg *Config) (*slides.Service, error) {
+	if client := GetClientFromContext(ctx); client != nil {
+		return slides.NewService(ctx, option.WithHTTPClient(client))
+	}
+	config, err := loadOAuthConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+	tok, err := getValidatedToken(ctx, cfg, config)
+	if err != nil {
+		return nil, err
+	}
+	return slides.NewService(ctx, option.WithHTTPClient(config.Client(ctx, tok)))
 }
 
 // authMode returns "mcp" if the context carries injected OAuth credentials,

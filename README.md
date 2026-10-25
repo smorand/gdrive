@@ -55,7 +55,7 @@ make install
    - Current directory, OR
    - `~/.gdrive/credentials.json`
 
-On first run, you'll authenticate via browser and credentials will be saved to `~/.gdrive/token.json`.
+On first run, you'll authenticate via browser and credentials will be saved to `~/.credentials/token_gdrive.json`.
 
 ## Configuration
 
@@ -546,3 +546,11 @@ MIT License
 ## Author
 
 Sebastien MORAND
+
+## Translate a Google Slides deck
+
+```bash
+gdrive translate <ID_OR_URL> <lang>   # e.g. gdrive translate https://docs.google.com/presentation/d/1AbC/edit fr
+```
+Needs `GDRIVE_OPENAI_BASE_URL`, `GDRIVE_OPENAI_MODEL_KEY`, `GDRIVE_OPENAI_MODEL_NAME` (any OpenAI-compatible chat endpoint; batches of 80 strings per call, JSON in/out).
+Translates all text in place (slides only: shapes, tables, groups), nothing else changes. Requires the Slides OAuth scope (delete `~/.credentials/token_gdrive.json` once to re-authenticate). Tip: `gdrive file copy` first to keep the original.
