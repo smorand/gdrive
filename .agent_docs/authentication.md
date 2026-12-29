@@ -44,12 +44,13 @@ activitySrv, err := auth.GetAuthenticatedActivityServiceWithContext(ctx, cfg)
 ### Endpoints
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/.well-known/oauth-protected-resource` | GET | No | Resource metadata |
+| `/.well-known/oauth-protected-resource` | GET | No | Root resource metadata (`resource: <baseURL>`) |
+| `/.well-known/oauth-protected-resource/mcp` | GET | No | MCP resource metadata (`resource: <baseURL>/mcp`, referenced in 401 `WWW-Authenticate`) |
 | `/.well-known/oauth-authorization-server` | GET | No | Server metadata |
 | `/oauth/register` | POST | No | Dynamic client registration |
-| `/oauth/authorize` | GET | No | Start authorization flow |
+| `/oauth/authorize` | GET | No | Start authorization flow (`prompt=select_account consent`, `access_type=offline`) |
 | `/oauth/callback` | GET | No | Google OAuth callback |
-| `/oauth/token` | POST | No | Token exchange |
+| `/oauth/token` | POST | No | Token exchange and stateless refresh (works across restarts) |
 
 ### In-Memory Stores (ephemeral, recreatable)
 - **Registered Clients**: `clientId` → `{clientSecret, redirectURIs[], createdAt}`

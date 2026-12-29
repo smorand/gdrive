@@ -107,7 +107,7 @@ Downloads raw binary content as base64-encoded string. For Google Workspace file
 
 ## Auth Flow
 
-1. Client discovers OAuth metadata via `/.well-known/oauth-protected-resource`
+1. Client discovers OAuth metadata via `/.well-known/oauth-protected-resource/mcp` (or `/.well-known/oauth-protected-resource` for legacy clients)
 2. Client registers dynamically via `POST /oauth/register`
 3. Client starts authorization via `GET /oauth/authorize` (PKCE S256 required)
 4. User authenticates with Google OAuth

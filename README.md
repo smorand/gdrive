@@ -482,11 +482,12 @@ gdrive mcp --port 8080 --secret-name scm-pwd-gdrive-oauth-creds --secret-project
 | Endpoint | Description |
 |----------|-------------|
 | `GET /health` | Health check (no auth) |
-| `GET /.well-known/oauth-protected-resource` | Resource metadata |
-| `GET /.well-known/oauth-authorization-server` | Server metadata |
+| `GET /.well-known/oauth-protected-resource` | Root resource metadata (RFC 9728) |
+| `GET /.well-known/oauth-protected-resource/mcp` | MCP resource metadata (RFC 9728, `resource: <baseURL>/mcp`) |
+| `GET /.well-known/oauth-authorization-server` | Server metadata (RFC 8414) |
 | `POST /oauth/register` | Dynamic client registration |
-| `GET /oauth/authorize` | Start authorization flow |
-| `POST /oauth/token` | Token exchange |
+| `GET /oauth/authorize` | Start authorization flow (uses `prompt=select_account consent`) |
+| `POST /oauth/token` | Token exchange and stateless refresh |
 
 ### Deployment to Cloud Run
 

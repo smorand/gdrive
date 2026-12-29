@@ -88,32 +88,9 @@ func (s *Server) GetOAuth2Server() *OAuth2Server {
 func (s *Server) Start() error {
 	addr := fmt.Sprintf("%s:%d", s.config.Host, s.config.Port)
 
-	// Create the StreamableHTTP server with auth context injection
-	streamableServer := server.NewStreamableHTTPServer(s.mcpServer,
-		server.WithEndpointPath("/mcp"),
-		server.WithHTTPContextFunc(s.httpContextFunc),
-	)
-
-	// Build HTTP mux
-	mux := http.NewServeMux()
-
-	// Health endpoint (no auth)
-	mux.HandleFunc("GET /health", handleHealth)
-
-	// OAuth endpoints (no auth)
-	mux.HandleFunc("GET /.well-known/oauth-protected-resource", s.oauth2.HandleProtectedResourceMetadata)
-	mux.HandleFunc("GET /.well-known/oauth-authorization-server", s.oauth2.HandleAuthorizationServerMetadata)
-	mux.HandleFunc("POST /oauth/register", s.oauth2.HandleClientRegistration)
-	mux.HandleFunc("GET /oauth/authorize", s.oauth2.HandleAuthorize)
-	mux.HandleFunc("GET /oauth/callback", s.oauth2.HandleCallback)
-	mux.HandleFunc("POST /oauth/token", s.oauth2.HandleToken)
-
-	// MCP endpoint: tracing wraps auth wraps the streamable server.
-	mux.Handle("/mcp", tracingMiddleware(s.authMiddleware(streamableServer)))
-
 	s.httpServer = &http.Server{
 		Addr:    addr,
-		Handler: mux,
+		Handler: s.newMux(),
 	}
 
 	// Graceful shutdown
@@ -137,6 +114,34 @@ func (s *Server) Start() error {
 
 	slog.Info("server stopped")
 	return nil
+}
+
+// newMux builds the HTTP handler mux with health, OAuth, and MCP routes.
+func (s *Server) newMux() *http.ServeMux {
+	// Create the StreamableHTTP server with auth context injection
+	streamableServer := server.NewStreamableHTTPServer(s.mcpServer,
+		server.WithEndpointPath("/mcp"),
+		server.WithHTTPContextFunc(s.httpContextFunc),
+	)
+
+	mux := http.NewServeMux()
+
+	// Health endpoint (no auth)
+	mux.HandleFunc("GET /health", handleHealth)
+
+	// OAuth endpoints (no auth)
+	mux.HandleFunc("GET /.well-known/oauth-protected-resource", s.oauth2.HandleProtectedResourceMetadata)
+	mux.HandleFunc("GET /.well-known/oauth-protected-resource/mcp", s.oauth2.HandleMCPProtectedResourceMetadata)
+	mux.HandleFunc("GET /.well-known/oauth-authorization-server", s.oauth2.HandleAuthorizationServerMetadata)
+	mux.HandleFunc("POST /oauth/register", s.oauth2.HandleClientRegistration)
+	mux.HandleFunc("GET /oauth/authorize", s.oauth2.HandleAuthorize)
+	mux.HandleFunc("GET /oauth/callback", s.oauth2.HandleCallback)
+	mux.HandleFunc("POST /oauth/token", s.oauth2.HandleToken)
+
+	// MCP endpoint: tracing wraps auth wraps the streamable server.
+	mux.Handle("/mcp", tracingMiddleware(s.authMiddleware(streamableServer)))
+
+	return mux
 }
 
 // httpContextFunc injects auth context from the HTTP request into the MCP context.
@@ -182,9 +187,9 @@ func tracingMiddleware(next http.Handler) http.Handler {
 // authMiddleware wraps an HTTP handler to enforce Bearer token authentication.
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resourceMetadata := fmt.Sprintf("%s/.well-known/oauth-protected-resource/mcp", strings.TrimRight(s.config.BaseURL, "/"))
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-			resourceMetadata := fmt.Sprintf("%s/.well-known/oauth-protected-resource", s.config.BaseURL)
 			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s"`, resourceMetadata))
 			http.Error(w, "Authentication required", http.StatusUnauthorized)
 			return
@@ -192,7 +197,6 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 
 		accessToken := strings.TrimPrefix(authHeader, "Bearer ")
 		if _, _, err := s.oauth2.ValidateAccessToken(accessToken); err != nil {
-			resourceMetadata := fmt.Sprintf("%s/.well-known/oauth-protected-resource", s.config.BaseURL)
 			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer error="invalid_token", resource_metadata="%s"`, resourceMetadata))
 			http.Error(w, "Invalid token", http.StatusUnauthorized)
 			return

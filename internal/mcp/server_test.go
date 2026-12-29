@@ -1,10 +1,13 @@
 package mcp
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"github.com/mark3labs/mcp-go/server"
 )
 
 func TestHandleHealth(t *testing.T) {
@@ -51,11 +54,9 @@ func TestAuthMiddleware(t *testing.T) {
 		}
 
 		wwwAuth := w.Header().Get("WWW-Authenticate")
-		if wwwAuth == "" {
-			t.Error("expected WWW-Authenticate header")
-		}
-		if !contains(wwwAuth, "resource_metadata") {
-			t.Errorf("WWW-Authenticate should contain resource_metadata, got: %s", wwwAuth)
+		wantWWWAuth := `Bearer resource_metadata="https://drive.mcp.example.com/.well-known/oauth-protected-resource/mcp"`
+		if wwwAuth != wantWWWAuth {
+			t.Errorf("WWW-Authenticate = %q, want %q", wwwAuth, wantWWWAuth)
 		}
 	})
 
@@ -98,6 +99,69 @@ func TestAuthMiddleware(t *testing.T) {
 
 		if w.Code != http.StatusUnauthorized {
 			t.Fatalf("expected 401, got %d", w.Code)
+		}
+		wantWWWAuth := `Bearer error="invalid_token", resource_metadata="https://drive.mcp.example.com/.well-known/oauth-protected-resource/mcp"`
+		if got := w.Header().Get("WWW-Authenticate"); got != wantWWWAuth {
+			t.Errorf("WWW-Authenticate = %q, want %q", got, wantWWWAuth)
+		}
+	})
+}
+
+func TestMuxProtectedResourceDiscovery(t *testing.T) {
+	srv := &Server{
+		config: &ServerConfig{
+			BaseURL: "https://drive.mcp.example.com",
+		},
+		mcpServer: server.NewMCPServer("gdrive-mcp-server", "1.0.0"),
+		oauth2:    newTestOAuth2Server(),
+	}
+	mux := srv.newMux()
+
+	t.Run("unauthenticated POST /mcp returns 401 with /mcp resource metadata", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401, got %d", w.Code)
+		}
+		want := `Bearer resource_metadata="https://drive.mcp.example.com/.well-known/oauth-protected-resource/mcp"`
+		if got := w.Header().Get("WWW-Authenticate"); got != want {
+			t.Errorf("WWW-Authenticate = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("GET /.well-known/oauth-protected-resource/mcp is unauthenticated and advertises /mcp", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/.well-known/oauth-protected-resource/mcp", nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", w.Code)
+		}
+		var meta map[string]interface{}
+		if err := json.NewDecoder(w.Body).Decode(&meta); err != nil {
+			t.Fatalf("decode metadata: %v", err)
+		}
+		if meta["resource"] != "https://drive.mcp.example.com/mcp" {
+			t.Errorf("resource = %v, want https://drive.mcp.example.com/mcp", meta["resource"])
+		}
+	})
+
+	t.Run("GET /.well-known/oauth-protected-resource stays compatible for existing clients", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/.well-known/oauth-protected-resource", nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", w.Code)
+		}
+		var meta map[string]interface{}
+		if err := json.NewDecoder(w.Body).Decode(&meta); err != nil {
+			t.Fatalf("decode metadata: %v", err)
+		}
+		if meta["resource"] != "https://drive.mcp.example.com" {
+			t.Errorf("resource = %v, want https://drive.mcp.example.com", meta["resource"])
 		}
 	})
 }
@@ -181,17 +245,4 @@ func TestNewServerMissingCredentials(t *testing.T) {
 	if err == nil {
 		t.Error("expected error for missing credentials")
 	}
-}
-
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsSubstr(s, substr))
-}
-
-func containsSubstr(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
 }

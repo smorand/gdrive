@@ -8,9 +8,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -77,15 +79,17 @@ type OAuth2Server struct {
 
 // NewOAuth2Server creates a new OAuth2 authorization server.
 func NewOAuth2Server(baseURL string, creds *OAuthCredentials) *OAuth2Server {
+	trimmedBase := strings.TrimRight(baseURL, "/")
 	oauthConfig := &oauth2.Config{
 		ClientID:     creds.ClientID,
 		ClientSecret: creds.ClientSecret,
+		RedirectURL:  trimmedBase + "/oauth/callback",
 		Scopes:       []string{drive.DriveScope, driveactivity.DriveActivityReadonlyScope},
 		Endpoint:     google.Endpoint,
 	}
 
 	srv := &OAuth2Server{
-		baseURL:     strings.TrimRight(baseURL, "/"),
+		baseURL:     trimmedBase,
 		oauthConfig: oauthConfig,
 		clients:     make(map[string]*registeredClient),
 		states:      make(map[string]*authState),
@@ -123,10 +127,19 @@ func (s *OAuth2Server) GetOAuthConfig() *oauth2.Config {
 	return s.oauthConfig
 }
 
-// HandleProtectedResourceMetadata implements RFC 9728.
-func (s *OAuth2Server) HandleProtectedResourceMetadata(w http.ResponseWriter, r *http.Request) {
+// HandleProtectedResourceMetadata implements RFC 9728 for the root resource.
+func (s *OAuth2Server) HandleProtectedResourceMetadata(w http.ResponseWriter, _ *http.Request) {
+	s.writeProtectedResourceMetadata(w, s.baseURL)
+}
+
+// HandleMCPProtectedResourceMetadata implements RFC 9728 for the /mcp resource.
+func (s *OAuth2Server) HandleMCPProtectedResourceMetadata(w http.ResponseWriter, _ *http.Request) {
+	s.writeProtectedResourceMetadata(w, s.baseURL+"/mcp")
+}
+
+func (s *OAuth2Server) writeProtectedResourceMetadata(w http.ResponseWriter, resource string) {
 	metadata := map[string]interface{}{
-		"resource":                 s.baseURL,
+		"resource":                 resource,
 		"authorization_servers":    []string{s.baseURL},
 		"bearer_methods_supported": []string{"header"},
 	}
@@ -135,7 +148,7 @@ func (s *OAuth2Server) HandleProtectedResourceMetadata(w http.ResponseWriter, r 
 }
 
 // HandleAuthorizationServerMetadata implements RFC 8414.
-func (s *OAuth2Server) HandleAuthorizationServerMetadata(w http.ResponseWriter, r *http.Request) {
+func (s *OAuth2Server) HandleAuthorizationServerMetadata(w http.ResponseWriter, _ *http.Request) {
 	metadata := map[string]interface{}{
 		"issuer":                                s.baseURL,
 		"authorization_endpoint":                s.baseURL + "/oauth/authorize",
@@ -144,7 +157,7 @@ func (s *OAuth2Server) HandleAuthorizationServerMetadata(w http.ResponseWriter, 
 		"response_types_supported":              []string{"code"},
 		"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
 		"code_challenge_methods_supported":      []string{"S256"},
-		"token_endpoint_auth_methods_supported": []string{"client_secret_post"},
+		"token_endpoint_auth_methods_supported": []string{"client_secret_post", "client_secret_basic", "none"},
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(metadata)
@@ -212,11 +225,11 @@ func (s *OAuth2Server) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 
-	// Build Google OAuth URL
-	s.oauthConfig.RedirectURL = s.baseURL + "/oauth/callback"
+	// Build Google OAuth URL: always show account picker + consent so users can
+	// connect multiple Google accounts and always receive a refresh_token.
 	authURL := s.oauthConfig.AuthCodeURL(internalState,
 		oauth2.AccessTypeOffline,
-		oauth2.SetAuthURLParam("prompt", "consent"),
+		oauth2.SetAuthURLParam("prompt", "select_account consent"),
 	)
 
 	slog.Info("redirecting to Google OAuth", "client_id", clientID)
@@ -260,7 +273,6 @@ func (s *OAuth2Server) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Exchange code with Google
-	s.oauthConfig.RedirectURL = s.baseURL + "/oauth/callback"
 	googleToken, err := s.oauthConfig.Exchange(r.Context(), code)
 	if err != nil {
 		slog.Error("failed to exchange code with Google", "error", err)
@@ -293,9 +305,9 @@ func (s *OAuth2Server) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(redirectURL, "?") {
 		sep = "&"
 	}
-	redirectURL += sep + "code=" + ourCode
+	redirectURL += sep + "code=" + url.QueryEscape(ourCode)
 	if storedState.ClientState != "" {
-		redirectURL += "&state=" + storedState.ClientState
+		redirectURL += "&state=" + url.QueryEscape(storedState.ClientState)
 	}
 
 	slog.Info("OAuth callback successful, redirecting to client", "client_id", storedState.ClientID)
@@ -400,6 +412,8 @@ func (s *OAuth2Server) handleAuthorizationCodeGrant(w http.ResponseWriter, r *ht
 	slog.Info("token exchange successful", "client_id", storedCode.ClientID)
 
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
 	json.NewEncoder(w).Encode(response)
 }
 
@@ -410,13 +424,29 @@ func (s *OAuth2Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	// Use the refresh token to get a new access token from Google
+	// Refresh directly with Google using the configured OAuth credentials;
+	// this is stateless with respect to registered clients so refresh tokens
+	// continue working across server restarts.
 	token := &oauth2.Token{RefreshToken: refreshToken}
 	tokenSource := s.oauthConfig.TokenSource(r.Context(), token)
 	newToken, err := tokenSource.Token()
 	if err != nil {
 		slog.Error("failed to refresh token", "error", err)
-		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "Failed to refresh token")
+		var retrieveErr *oauth2.RetrieveError
+		if errors.As(err, &retrieveErr) && retrieveErr.Response != nil {
+			status := retrieveErr.Response.StatusCode
+			if status >= http.StatusInternalServerError || status == http.StatusTooManyRequests {
+				writeOAuthError(w, http.StatusBadGateway, "temporarily_unavailable", "Upstream token server temporarily unavailable")
+				return
+			}
+			errCode := retrieveErr.ErrorCode
+			if errCode == "" {
+				errCode = "invalid_grant"
+			}
+			writeOAuthError(w, http.StatusBadRequest, errCode, "Failed to refresh token")
+			return
+		}
+		writeOAuthError(w, http.StatusBadGateway, "temporarily_unavailable", "Failed to reach upstream token server")
 		return
 	}
 
@@ -439,6 +469,8 @@ func (s *OAuth2Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Re
 	slog.Info("token refresh successful")
 
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
 	json.NewEncoder(w).Encode(response)
 }
 

@@ -456,10 +456,11 @@ Credential resolution order: **Secret Manager → Vault → local file**. Provid
 
 - `GET /health` — health probe
 - `GET /.well-known/oauth-authorization-server` — RFC 8414 metadata
-- `GET /.well-known/oauth-protected-resource` — RFC 9728 metadata
-- `POST /register` — RFC 7591 dynamic client registration
-- `GET /authorize` — OAuth2 authorization endpoint (proxies to Google, PKCE S256)
-- `POST /token` — token endpoint
+- `GET /.well-known/oauth-protected-resource` — RFC 9728 root resource metadata
+- `GET /.well-known/oauth-protected-resource/mcp` — RFC 9728 `/mcp` resource metadata (referenced by 401 `WWW-Authenticate`)
+- `POST /oauth/register` — RFC 7591 dynamic client registration
+- `GET /oauth/authorize` — OAuth2 authorization endpoint (proxies to Google with `prompt=select_account consent` and `access_type=offline`, PKCE S256)
+- `POST /oauth/token` — token exchange and stateless refresh endpoint
 - `POST /mcp` — MCP HTTP Streamable endpoint (Bearer token required)
 
 ### Tools exposed (21)
