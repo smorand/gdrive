@@ -101,6 +101,11 @@ func logToolCall(toolName string, start time.Time, result *mcp.CallToolResult, e
 
 func registerSearchTool(s *Server) {
 	tool := mcp.NewTool("drive_search",
+		mcp.WithTitleAnnotation("drive_search"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Search for files and folders in Google Drive by name. Use type shortcuts (image, audio, video, prez, doc, spreadsheet, txt, pdf, folder) or explicit MIME types to filter results."),
 		mcp.WithString("query", mcp.Required(), mcp.Description("Search query (file name)")),
 		mcp.WithString("fileTypes", mcp.Description("Comma-separated file type shortcuts or MIME types (e.g., 'image,pdf' or 'application/pdf')")),
@@ -155,6 +160,11 @@ func registerSearchTool(s *Server) {
 
 func registerFolderListTool(s *Server) {
 	tool := mcp.NewTool("drive_folder_list",
+		mcp.WithTitleAnnotation("drive_folder_list"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List contents of a Google Drive folder. Returns files and subfolders sorted by type (folders first) then alphabetically."),
 		mcp.WithString("folderId", mcp.Required(), mcp.Description("Google Drive folder ID (use 'root' for My Drive root)")),
 	)
@@ -192,6 +202,11 @@ func registerFolderListTool(s *Server) {
 
 func registerFileInfoTool(s *Server) {
 	tool := mcp.NewTool("drive_file_info",
+		mcp.WithTitleAnnotation("drive_file_info"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Get detailed metadata for a Google Drive file including full path from root, owners, timestamps, and web link."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID")),
 	)
@@ -245,6 +260,12 @@ func registerFileInfoTool(s *Server) {
 
 func registerDownloadURLTool(s *Server) {
 	tool := mcp.NewTool("drive_download_url",
+		// Read only: returns a URL and does not change Drive.
+		mcp.WithTitleAnnotation("drive_download_url"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Get an authenticated download URL for a Google Drive file. For Google Workspace files (Docs, Sheets, Slides), use drive_export_url instead."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID")),
 	)
@@ -295,6 +316,11 @@ func registerDownloadURLTool(s *Server) {
 
 func registerExportURLTool(s *Server) {
 	tool := mcp.NewTool("drive_export_url",
+		mcp.WithTitleAnnotation("drive_export_url"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Get an authenticated export URL for Google Workspace files (Docs, Sheets, Slides). Converts to standard formats like PDF, DOCX, XLSX, PPTX, CSV, TXT, HTML."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID (must be a Google Workspace file)")),
 		mcp.WithString("format", mcp.Required(), mcp.Description("Export format: pdf, docx, xlsx, pptx, csv, txt, html")),
@@ -362,6 +388,11 @@ func registerExportURLTool(s *Server) {
 
 func registerActivityChangesTool(s *Server) {
 	tool := mcp.NewTool("drive_activity_changes",
+		mcp.WithTitleAnnotation("drive_activity_changes"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List recent changes to files in your Google Drive. Shows what files were added, modified, or removed."),
 		mcp.WithNumber("maxResults", mcp.Description("Maximum number of results (default: 50)")),
 	)
@@ -402,6 +433,11 @@ func registerActivityChangesTool(s *Server) {
 
 func registerActivityDeletedTool(s *Server) {
 	tool := mcp.NewTool("drive_activity_deleted",
+		mcp.WithTitleAnnotation("drive_activity_deleted"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List recently deleted (trashed) files in Google Drive within a time window."),
 		mcp.WithNumber("daysBack", mcp.Description("Number of days to look back (default: 7)")),
 		mcp.WithNumber("maxResults", mcp.Description("Maximum number of results (default: 100)")),
@@ -453,6 +489,11 @@ func registerActivityDeletedTool(s *Server) {
 
 func registerActivityHistoryTool(s *Server) {
 	tool := mcp.NewTool("drive_activity_history",
+		mcp.WithTitleAnnotation("drive_activity_history"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Query comprehensive activity history from Google Drive Activity API. Includes edits, moves, permission changes, deletions, and more. Hard cap of 200 results."),
 		mcp.WithNumber("daysBack", mcp.Description("Number of days to look back (default: 7)")),
 		mcp.WithNumber("maxResults", mcp.Description("Maximum number of results (default: 100, hard cap: 200)")),
@@ -503,6 +544,11 @@ func registerActivityHistoryTool(s *Server) {
 
 func registerFileRevisionsTool(s *Server) {
 	tool := mcp.NewTool("drive_file_revisions",
+		mcp.WithTitleAnnotation("drive_file_revisions"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List revision history for a specific Google Drive file. Shows version history with modification times, authors, and sizes."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID")),
 	)
@@ -542,6 +588,13 @@ func registerFileRevisionsTool(s *Server) {
 
 func registerDeleteTool(s *Server) {
 	tool := mcp.NewTool("drive_delete",
+		// Destructive: moves the file to trash (soft delete, recoverable), but the
+		// client must still ask before hiding user data. Re-trashing is a no-op.
+		mcp.WithTitleAnnotation("drive_delete"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(true),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Move a file or folder to trash in Google Drive. This is a soft delete - files can be recovered from trash."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file or folder ID to trash")),
 	)
@@ -591,6 +644,11 @@ func registerDeleteTool(s *Server) {
 
 func registerRenameTool(s *Server) {
 	tool := mcp.NewTool("drive_rename",
+		mcp.WithTitleAnnotation("drive_rename"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Rename a file or folder in Google Drive."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file or folder ID")),
 		mcp.WithString("newName", mcp.Required(), mcp.Description("New name for the file or folder")),
@@ -629,6 +687,11 @@ func registerRenameTool(s *Server) {
 
 func registerMoveTool(s *Server) {
 	tool := mcp.NewTool("drive_move",
+		mcp.WithTitleAnnotation("drive_move"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Move a file or folder to a different folder in Google Drive."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file or folder ID to move")),
 		mcp.WithString("targetFolderId", mcp.Required(), mcp.Description("ID of the destination folder")),
@@ -662,6 +725,12 @@ func registerMoveTool(s *Server) {
 
 func registerCopyTool(s *Server) {
 	tool := mcp.NewTool("drive_copy",
+		// Not idempotent: each call creates a new file.
+		mcp.WithTitleAnnotation("drive_copy"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(false),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Copy a file in Google Drive to a target folder with an optional new name."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID to copy")),
 		mcp.WithString("targetFolderId", mcp.Required(), mcp.Description("ID of the destination folder")),
@@ -701,6 +770,13 @@ func registerCopyTool(s *Server) {
 
 func registerFolderCreateTool(s *Server) {
 	tool := mcp.NewTool("drive_folder_create",
+		// Not idempotent: always creates a new folder, even if one with the same
+		// name already exists under the parent (no reuse).
+		mcp.WithTitleAnnotation("drive_folder_create"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(false),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Create a new folder in Google Drive under a specified parent folder."),
 		mcp.WithString("parentFolderId", mcp.Required(), mcp.Description("ID of the parent folder (use 'root' for My Drive root)")),
 		mcp.WithString("name", mcp.Required(), mcp.Description("Name of the new folder")),
@@ -747,6 +823,11 @@ func registerFolderCreateTool(s *Server) {
 
 func registerPermissionsListTool(s *Server) {
 	tool := mcp.NewTool("drive_permissions_list",
+		mcp.WithTitleAnnotation("drive_permissions_list"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List all permissions (sharing settings) for a Google Drive file or folder."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file or folder ID")),
 	)
@@ -785,6 +866,13 @@ func registerPermissionsListTool(s *Server) {
 
 func registerPermissionsUpdateTool(s *Server) {
 	tool := mcp.NewTool("drive_permissions_update",
+		// Destructive: 'remove' revokes access and 'add' can widen it (e.g. anyone).
+		// Not idempotent: each add creates or changes a permission.
+		mcp.WithTitleAnnotation("drive_permissions_update"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(true),
+		mcp.WithIdempotentHintAnnotation(false),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Add or remove permissions on a Google Drive file. For adding: specify type (user/anyone), role (reader/writer/commenter), and email (if type=user). For removing: specify permissionId."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file or folder ID")),
 		mcp.WithString("action", mcp.Required(), mcp.Description("Action to perform: 'add' or 'remove'")),
@@ -877,6 +965,12 @@ func registerPermissionsUpdateTool(s *Server) {
 
 func registerCreateUploadURLTool(s *Server) {
 	tool := mcp.NewTool("drive_create_upload_url",
+		// Not idempotent: each call opens a new resumable upload session.
+		mcp.WithTitleAnnotation("drive_create_upload_url"),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(false),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Create a resumable upload URL for uploading a file to Google Drive. If a file with the same name exists in the target folder, it will create a new version (update)."),
 		mcp.WithString("fileName", mcp.Required(), mcp.Description("Name of the file to upload")),
 		mcp.WithString("folderId", mcp.Required(), mcp.Description("ID of the target folder")),
@@ -938,6 +1032,11 @@ func registerCreateUploadURLTool(s *Server) {
 
 func registerReadContentTool(s *Server) {
 	tool := mcp.NewTool("drive_read_content",
+		mcp.WithTitleAnnotation("drive_read_content"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Read file content as text from Google Drive. Returns a text representation of the file. Supports Google Docs, Sheets, Slides, PDF, Office formats, and text files. Content may be truncated for very large files (>1MB)."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID")),
 	)
@@ -971,6 +1070,11 @@ func registerReadContentTool(s *Server) {
 
 func registerListRecentTool(s *Server) {
 	tool := mcp.NewTool("drive_list_recent",
+		mcp.WithTitleAnnotation("drive_list_recent"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("List recent files from Google Drive sorted by specified order. Supports pagination."),
 		mcp.WithString("orderBy", mcp.Description("Sort order: 'recency' (default), 'lastModified', or 'lastModifiedByMe'")),
 		mcp.WithNumber("pageSize", mcp.Description("Maximum number of files to return (default: 10)")),
@@ -1020,6 +1124,11 @@ func registerListRecentTool(s *Server) {
 
 func registerDownloadContentTool(s *Server) {
 	tool := mcp.NewTool("drive_download_content",
+		mcp.WithTitleAnnotation("drive_download_content"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(true),
 		mcp.WithDescription("Download raw binary content of a Google Drive file as base64. For Google Workspace files (Docs, Sheets, Slides), exportMimeType determines the output format (defaults to text/plain if not specified). For regular files, returns the raw content."),
 		mcp.WithString("fileId", mcp.Required(), mcp.Description("Google Drive file ID")),
 		mcp.WithString("exportMimeType", mcp.Description("For Google Workspace files: MIME type to export to (e.g., 'application/pdf', 'text/csv'). Ignored for non-Workspace files. Defaults to text/plain.")),

@@ -209,6 +209,11 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 // registerPingTool registers the ping tool for connectivity testing.
 func (s *Server) registerPingTool() {
 	tool := mcp.NewTool("ping",
+		mcp.WithTitleAnnotation("ping"),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(false),
 		mcp.WithDescription("Test MCP connectivity. Returns pong with current server time."),
 	)
 

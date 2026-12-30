@@ -33,6 +33,8 @@ Client (AI Agent)
 
 ## MCP Tools (21 total)
 
+**Annotations.** Every tool carries explicit MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Reads (search, list, info, URLs, content, activity, revisions, permissions list, `ping`) are marked read only, so MCP clients can run them without asking. Writes that keep data (`drive_rename`, `drive_move`, `drive_copy`, `drive_folder_create`, `drive_create_upload_url`) are non destructive; `drive_delete` and `drive_permissions_update` are destructive. A test fails if a tool lacks the expected hints.
+
 ### Read Tools (registered via `RegisterReadTools`)
 
 | Tool | Description | Key Inputs |

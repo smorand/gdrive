@@ -465,6 +465,8 @@ Credential resolution order: **Secret Manager → Vault → local file**. Provid
 
 ### Tools exposed (21)
 
+**Annotations.** Every tool carries explicit MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Reads (search, list, info, URLs, content, activity, revisions, permissions list, `ping`) are marked read only, so MCP clients can run them without asking. Writes that keep data (`drive_rename`, `drive_move`, `drive_copy`, `drive_folder_create`, `drive_create_upload_url`) are non destructive; `drive_delete` and `drive_permissions_update` are destructive. A test fails if a tool lacks the expected hints.
+
 12 read tools + 8 write tools + `ping`. All take Drive IDs (no path resolution server-side); transfers use signed URLs for binary data and direct content for text. Detailed tool reference: `.agent_docs/mcp-server.md` in the repository.
 
 The `read content` tool exports Workspace files to text-friendly MIME types: Google Docs → **Markdown** (`text/markdown`), Google Sheets → CSV, Google Slides → plain text. Markdown preserves headings, lists, links, and tables, which is the LLM-friendly format.
